@@ -2,408 +2,905 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#050912">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#04060d">
 <title>Aurora Noël · 极光圣诞树</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; overflow: hidden; background: #050912; touch-action: none; }
-  body {
-    font-family: Georgia, "Times New Roman", "PingFang SC", "Microsoft YaHei", serif;
-    color: #fff; user-select: none; -webkit-user-select: none;
-  }
-  #scene { position: fixed; inset: 0; display: block; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#04060d;touch-action:none}
+  body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+  #scene{position:fixed;inset:0;display:block}
 
-  .title {
-    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 22px); left: 22px;
-    z-index: 6; pointer-events: none;
-    font-family: "Snell Roundhand", "Brush Script MT", Georgia, serif;
-    font-style: italic; font-size: clamp(22px, 6vw, 32px); letter-spacing: 1px;
-    background: linear-gradient(90deg, #ffe9c9, #ffd9e8, #fff3c4);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 0 10px rgba(255,215,160,.5));
-  }
-  .hint {
-    position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: 0; right: 0;
-    text-align: center; font-size: 12px; color: rgba(255,255,255,.42); z-index: 6; letter-spacing: 1px;
-    pointer-events: none;
+  .brand{
+    position:fixed;left:clamp(16px,4vw,40px);top:calc(env(safe-area-inset-top,0px) + clamp(16px,3vh,34px));
+    z-index:5;pointer-events:none;font-family:"Snell Roundhand","Brush Script MT",Georgia,serif;
+    font-style:italic;font-size:clamp(20px,3.4vw,38px);letter-spacing:.5px;
+    background:linear-gradient(96deg,#ffe9c6,#ffc7de 45%,#fff4cf 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 16px rgba(255,205,170,.35));
   }
 
-  /* 控制面板 */
-  .panel-btn {
-    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 16px); right: 16px; z-index: 7;
-    width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
-    background: rgba(20,30,48,.55); backdrop-filter: blur(8px); color: #fff; font-size: 18px; cursor: pointer;
+  .hud{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:6;
+    display:flex;justify-content:center;gap:10px;padding:0 16px}
+  .hud button{
+    display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;border-radius:19px;
+    border:1px solid rgba(255,225,200,.22);background:rgba(24,18,26,.42);backdrop-filter:blur(14px);
+    color:rgba(255,241,228,.9);font-size:13px;letter-spacing:.5px;cursor:pointer;
+    transition:background .25s,border-color .25s,transform .2s;
   }
-  .panel {
-    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 68px); right: 16px; z-index: 7;
-    width: 240px; max-width: calc(100vw - 32px);
-    background: rgba(14,22,38,.82); backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 16px;
-    display: none; flex-direction: column; gap: 14px;
+  .hud button:hover{background:rgba(60,44,52,.55);border-color:rgba(255,214,180,.45)}
+  .hud button:active{transform:scale(.96)}
+  .hud button.on{background:rgba(255,209,150,.92);color:#241405;border-color:transparent;font-weight:600}
+
+  .tip{
+    position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:5;text-align:center;
+    font-size:12px;letter-spacing:1.2px;color:rgba(255,240,230,.45);pointer-events:none;
+    transition:opacity 1.2s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 20px;
   }
-  .panel.open { display: flex; }
-  .panel h3 { font-size: 14px; font-weight: 600; letter-spacing: 1px; color: #ffe9c9; }
-  .row { display: flex; flex-direction: column; gap: 6px; }
-  .row label { font-size: 12px; color: rgba(255,255,255,.75); display: flex; justify-content: space-between; }
-  .row label b { color: #ffd98a; font-weight: 500; }
-  input[type=range] { width: 100%; accent-color: #ffd98a; }
-  .colors { display: flex; gap: 12px; }
-  .colors .row { flex: 1; }
-  input[type=color] { width: 100%; height: 30px; border: none; background: none; cursor: pointer; }
-  .btns { display: flex; gap: 8px; }
-  .btns button {
-    flex: 1; padding: 9px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.2);
-    background: rgba(255,255,255,.08); color: #fff; font-size: 13px; cursor: pointer;
+  .tip.hide{opacity:0}
+
+  .panel{
+    position:fixed;right:clamp(12px,3vw,32px);bottom:calc(env(safe-area-inset-bottom,0px) + 66px);z-index:7;
+    width:250px;max-width:calc(100vw - 24px);padding:18px;border-radius:18px;
+    background:rgba(18,14,22,.82);backdrop-filter:blur(18px);
+    border:1px solid rgba(255,220,190,.16);box-shadow:0 20px 60px rgba(0,0,0,.5);
+    display:none;flex-direction:column;gap:15px;
   }
-  .btns button.active { background: #ffd98a; color: #20160a; border-color: #ffd98a; }
-  .check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.75); }
-  .check input { accent-color: #ffd98a; }
+  .panel.open{display:flex;animation:up .28s ease}
+  @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .panel .row{display:flex;flex-direction:column;gap:7px}
+  .panel label{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,240,230,.72)}
+  .panel label b{color:#ffd6a8;font-weight:500;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;height:3px;appearance:none;border-radius:2px;background:rgba(255,255,255,.18);outline:none}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;
+    background:linear-gradient(160deg,#ffe6c2,#ffb9d4);box-shadow:0 0 10px rgba(255,200,170,.7);cursor:pointer}
+  .swatches{display:flex;gap:10px}
+  .swatches .row{flex:1}
+  input[type=color]{width:100%;height:26px;border:none;border-radius:8px;background:none;cursor:pointer}
+  .switch{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:rgba(255,240,230,.72)}
+  .switch input{width:16px;height:16px;accent-color:#ffcf9e}
 </style>
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div class="title">Merry Christmas</div>
-<div class="hint">拖动旋转 · 滚轮/双指缩放 · 按住画面绽放星光</div>
+<div class="brand">Merry Christmas</div>
+<div class="tip" id="tip">拖动旋转 · 双指捏合缩放 · 长按绽放星光 · 双击换形态</div>
 
-<button class="panel-btn" id="panelBtn" aria-label="设置">⚙</button>
+<div class="hud">
+  <button id="btnMusic">♪ 音乐</button>
+  <button id="btnMode">✦ 漂浮</button>
+  <button id="btnPanel">⚙ 布置</button>
+</div>
+
 <div class="panel" id="panel">
-  <h3>圣诞布置</h3>
   <div class="row">
-    <label>粒子数量 <b id="vParticles">6000</b></label>
-    <input type="range" id="particles" min="1000" max="6000" step="200" value="6000">
-  </div>
-  <div class="row">
-    <label>彩球数量 <b id="vBalls">220</b></label>
-    <input type="range" id="balls" min="0" max="600" step="10" value="220">
+    <label>粒子密度 <b id="vParticles">--</b></label>
+    <input type="range" id="rParticles" min="1200" max="12000" step="200">
   </div>
   <div class="row">
-    <label>礼盒数量 <b id="vGifts">220</b></label>
-    <input type="range" id="gifts" min="0" max="600" step="10" value="220">
+    <label>彩球数量 <b id="vBalls">--</b></label>
+    <input type="range" id="rBalls" min="0" max="120" step="2">
   </div>
-  <div class="colors">
-    <div class="row"><label>主色</label><input type="color" id="mainColor" value="#ffd98a"></div>
-    <div class="row"><label>点缀色</label><input type="color" id="accentColor" value="#ff5964"></div>
+  <div class="swatches">
+    <div class="row"><label>光泽主色</label><input type="color" id="cGold" value="#ffd18a"></div>
+    <div class="row"><label>粉调</label><input type="color" id="cPink" value="#ffb3d1"></div>
   </div>
-  <div class="btns">
-    <button id="modeTree" class="active">🎄 圣诞树</button>
-    <button id="modeFloat">✨ 星光漂浮</button>
-  </div>
-  <label class="check"><input type="checkbox" id="liteMode"> 低配模式（lite，减少粒子与特效）</label>
+  <div class="switch"><span>低配模式（更省电）</span><input type="checkbox" id="cbLite"></div>
 </div>
 
 <script>
 (function () {
-  const canvas = document.getElementById('scene');
-  const ctx = canvas.getContext('2d');
-  let W, H, DPR, cx, baseY, treeH, treeR, topY, groundR;
+  'use strict';
 
-  const isLite = /[?&]lite\b/.test(location.search);
+  var canvas = document.getElementById('scene');
+  var ctx = canvas.getContext('2d', { alpha: false });
+  var glowC = document.createElement('canvas');
+  var gctx = glowC.getContext('2d');
+  var bloomC = document.createElement('canvas');
+  var bctx = bloomC.getContext('2d');
 
-  const cfg = {
-    particles: isLite ? 1500 : 6000,
-    balls: 220,
-    gifts: 220,
-    main: '#ffd98a',
-    accent: '#ff5964',
-    mode: 0,          // 0 圣诞树 / 1 星光漂浮
-    lite: isLite
+  var W = 1, H = 1, DPR = 1, GSCALE = 1;
+  var cx = 0, topY = 0, baseY = 0, treeH = 0, R = 0, groundR = 0, FOCAL = 1250;
+
+  var isTouch = (window.matchMedia && matchMedia('(hover:none)').matches) ||
+                /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  var liteParam = /[?&]lite\b/.test(location.search);
+
+  var CFG = {
+    particles: 0,
+    balls: 0,
+    gold: '#ffd18a',
+    pink: '#ffb3d1',
+    lite: liteParam || isTouch,
+    mode: 0
   };
 
-  const state = { rot: 0, scale: 1, burst: 0, holding: false, autoRot: 0, modeMix: 0 };
+  var S = {
+    rot: 0, rotVel: 0, zoom: 1, modeMix: 0, burst: 0,
+    level: 0, time: 0, down: false, holdStart: 0, moved: 0,
+    lastTap: 0, lastTapX: 0, lastTapY: 0
+  };
 
-  let stars = [], tree = [], balls = [], gifts = [], flakes = [], aurora = [], dust = [];
-
-  // ---------- 尺寸 ----------
-  function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 1.45); // 文档：DPR 上限 1.45
-    W = window.innerWidth; H = window.innerHeight;
-    canvas.width = W * DPR; canvas.height = H * DPR;
-    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    cx = W / 2;
-    baseY = H * 0.7;
-    treeH = Math.min(H * 0.44, W * 0.8);
-    treeR = treeH * 0.4;
-    topY = baseY - treeH;
-    groundR = Math.min(W * 0.5, H * 0.34);
-    buildBackground();
-    rebuildTree();
+  /* ---------------- 颜色 & 柔光贴图 ---------------- */
+  function hexToRgb(h) {
+    h = String(h).replace('#', '');
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    var n = parseInt(h, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
-  // ---------- 背景：星空 / 极光 / 雪花 / 地面尘雾 ----------
+  var sprites = {};
+  function sprite(color) {
+    if (sprites[color]) return sprites[color];
+    var size = 64;
+    var c = document.createElement('canvas');
+    c.width = c.height = size;
+    var g = c.getContext('2d');
+    var rgb = hexToRgb(color);
+    var r = rgb[0], gg = rgb[1], b = rgb[2];
+    var grd = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    grd.addColorStop(0.00, 'rgba(255,255,255,0.92)');
+    grd.addColorStop(0.10, 'rgba(' + r + ',' + gg + ',' + b + ',0.92)');
+    grd.addColorStop(0.26, 'rgba(' + r + ',' + gg + ',' + b + ',0.42)');
+    grd.addColorStop(0.50, 'rgba(' + r + ',' + gg + ',' + b + ',0.12)');
+    grd.addColorStop(0.78, 'rgba(' + r + ',' + gg + ',' + b + ',0.03)');
+    grd.addColorStop(1.00, 'rgba(' + r + ',' + gg + ',' + b + ',0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, size, size);
+    sprites[color] = c;
+    return c;
+  }
+
+  /* ---------------- 场景数据 ---------------- */
+  var P = [], BALLS = [], STARS = [], SNOW = [], AURORAS = [], DUST = [];
+
   function buildBackground() {
-    stars = [];
-    const sn = cfg.lite ? 120 : 260;
-    for (let i = 0; i < sn; i++) {
-      stars.push({
-        x: Math.random() * W, y: Math.random() * H,
-        r: Math.random() * 1.3 + 0.3, phase: Math.random() * Math.PI * 2,
-        sp: 0.5 + Math.random() * 1.5
+    STARS.length = 0;
+    var sn = CFG.lite ? 280 : 620;
+    for (var i = 0; i < sn; i++) {
+      STARS.push({
+        x: Math.random(), y: Math.random() * 0.82,
+        s: 0.4 + Math.random() * 1.1,
+        ph: Math.random() * 6.28, sp: 0.3 + Math.random() * 1.2,
+        warm: Math.random() < 0.3
       });
     }
 
-    aurora = [];
-    const cols = ['120,220,200', '150,170,255', '120,200,235'];
-    for (let i = 0; i < 3; i++) {
-      aurora.push({
-        baseY: H * (0.08 + i * 0.09), color: cols[i],
-        phase: Math.random() * Math.PI * 2, sp: 0.2 + Math.random() * 0.16,
-        amp: 16 + Math.random() * 16, thick: 48 + Math.random() * 30
+    AURORAS.length = 0;
+    var colors = ['150,255,214', '120,180,255', '255,170,215'];
+    for (var j = 0; j < 3; j++) {
+      AURORAS.push({
+        y: 0.10 + j * 0.10,
+        amp: 0.035 + Math.random() * 0.03,
+        thick: 0.10 + Math.random() * 0.08,
+        ph: Math.random() * 6.28,
+        sp: 0.10 + Math.random() * 0.12,
+        col: colors[j]
       });
     }
 
-    flakes = [];
-    const fn = cfg.lite ? 40 : 90;
-    for (let i = 0; i < fn; i++) {
-      flakes.push({
-        x: Math.random() * W, y: Math.random() * H,
-        r: 0.6 + Math.random() * 1.6, speed: 0.35 + Math.random() * 0.9,
-        drift: (Math.random() - 0.5) * 0.5, opacity: 0.2 + Math.random() * 0.45,
-        phase: Math.random() * Math.PI * 2
+    SNOW.length = 0;
+    var fn = CFG.lite ? 70 : 160;
+    for (var k = 0; k < fn; k++) {
+      var depth = Math.random();
+      SNOW.push({
+        x: Math.random(), y: Math.random(),
+        r: 0.6 + depth * 2.4,
+        vy: 0.012 + depth * 0.035,
+        vx: (Math.random() - 0.5) * 0.012,
+        ph: Math.random() * 6.28,
+        a: 0.18 + depth * 0.5,
+        warm: Math.random() < 0.4
       });
     }
 
-    dust = [];
-    const dn = cfg.lite ? 200 : 500;
-    for (let i = 0; i < dn; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const rf = Math.pow(Math.random(), 0.55) * groundR;
-      dust.push({ a, rf, size: 0.4 + Math.random() * 1.1, phase: Math.random() * Math.PI * 2, warm: Math.random() });
+    DUST.length = 0;
+    var dn = CFG.lite ? 260 : 600;
+    for (var m = 0; m < dn; m++) {
+      var ang = Math.random() * 6.28;
+      var rf = Math.pow(Math.random(), 0.5);
+      DUST.push({
+        a: ang, rf: rf,
+        ph: Math.random() * 6.28,
+        sp: 0.6 + Math.random() * 1.6,
+        s: 0.5 + Math.random() * 1.4
+      });
     }
   }
 
-  // ---------- 树 / 彩球 / 礼盒 ----------
-  function pickColor() {
-    const p = Math.random();
-    if (p < 0.62) return cfg.main;        // 62% 主色（暖金）
-    if (p < 0.80) return cfg.accent;       // 18% 点缀（圣诞红）
-    if (p < 0.92) return '#fff6e8';         // 12% 米白
-    return '#bfe6ff';                       // 8% 冰蓝
-  }
-
-  function rebuildTree() {
-    const N = cfg.particles;
-    tree = [];
-    for (let i = 0; i < N; i++) {
-      const u = Math.pow(Math.random(), 0.85);
-      const rBase = treeR * u;
-      const theta0 = u * 6.5 * Math.PI * 2;
-      const sa = Math.random() * Math.PI * 2;
-      const sr = treeR * (0.6 + Math.random() * 0.9);
-      tree.push({
-        u, theta0,
-        offA: (Math.random() - 0.5) * 0.5,
-        offR: rBase * (0.82 + Math.random() * 0.36),
-        sx: Math.cos(sa) * sr, sz: Math.sin(sa) * sr,
-        sy: treeH * 0.5 + (Math.random() - 0.5) * treeH * 0.7,
-        size: 0.7 + Math.random() * 1.5,
-        color: pickColor(), phase: Math.random() * Math.PI * 2,
-        twSp: 1.4 + Math.random() * 1.8
+  function buildTree() {
+    P.length = 0;
+    var N = CFG.particles;
+    var strands = 7, turns = 2.45;
+    for (var i = 0; i < N; i++) {
+      var u = Math.pow(Math.random(), 0.82);           // 0 树顶 → 1 树底
+      var onStrand = Math.random() < 0.70;
+      var si = i % strands;
+      var theta = onStrand
+        ? (si / strands) * 6.2832 + u * turns * 6.2832 + (Math.random() - 0.5) * 0.26
+        : Math.random() * 6.2832;
+      var radial = (onStrand ? 0.94 + Math.random() * 0.10 : 0.42 + Math.random() * 0.62) * Math.pow(u, 0.88);
+      var q = Math.random(), col;
+      if (q < 0.42) col = CFG.gold;
+      else if (q < 0.74) col = CFG.pink;
+      else if (q < 0.89) col = '#fff3e2';
+      else col = '#d5e9ff';
+      P.push({
+        u: u, th: theta, rd: radial,
+        sz: 0.85 + Math.random() * 1.55,
+        col: col,
+        ph: Math.random() * 6.28,
+        sp: 0.7 + Math.random() * 2.4,
+        fx: Math.random() * 2 - 1,
+        fy: Math.random(),
+        fz: Math.random()
       });
     }
 
-    balls = [];
-    for (let i = 0; i < cfg.balls; i++) {
-      const u = 0.15 + Math.random() * 0.8;
-      const r = treeR * u * (0.85 + Math.random() * 0.2);
-      balls.push({ u, theta0: Math.random() * Math.PI * 2, r, size: 3.5 + Math.random() * 3, color: Math.random() < 0.5 ? cfg.accent : '#fff6e8', phase: Math.random() * Math.PI * 2 });
-    }
-
-    gifts = [];
-    for (let i = 0; i < cfg.gifts; i++) {
-      const u = 0.45 + Math.random() * 0.55;
-      const r = treeR * u * Math.random() * 0.8;
-      gifts.push({ u, theta0: Math.random() * Math.PI * 2, r, size: 4 + Math.random() * 4, color: Math.random() < 0.5 ? cfg.accent : cfg.main, phase: Math.random() * Math.PI * 2 });
+    BALLS.length = 0;
+    for (var b = 0; b < CFG.balls; b++) {
+      var bu = 0.22 + Math.random() * 0.72;
+      BALLS.push({
+        u: bu,
+        th: Math.random() * 6.2832,
+        rd: (0.92 + Math.random() * 0.08) * Math.pow(bu, 0.88),
+        sz: 2.6 + Math.random() * 2.6,
+        col: Math.random() < 0.55 ? CFG.pink : CFG.gold,
+        ph: Math.random() * 6.28
+      });
     }
   }
 
-  // ---------- 投影 ----------
-  function project(u, theta, r) {
-    const x = Math.cos(theta) * r, z = Math.sin(theta) * r;
-    const persp = 1 / (1 + z * 0.002);
-    return { sx: cx + x * persp * state.scale, sy: topY + u * treeH - z * 0.1, persp };
+  /* ---------------- 尺寸 ---------------- */
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 1.75);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    GSCALE = Math.min(DPR, 1.25);
+    glowC.width = Math.round(W * GSCALE);
+    glowC.height = Math.round(H * GSCALE);
+    gctx.setTransform(GSCALE, 0, 0, GSCALE, 0, 0);
+
+    bloomC.width = Math.max(2, Math.round(W * 0.32));
+    bloomC.height = Math.max(2, Math.round(H * 0.32));
+
+    cx = W * 0.5;
+    baseY = H * 0.78;
+    treeH = Math.min(H * 0.52, W * 0.78);
+    R = treeH * 0.34;
+    topY = baseY - treeH;
+    groundR = Math.min(W * 0.46, H * 0.30);
+
+    CFG.particles = CFG.lite ? Math.min(3200, 3200) : 7200;
+    if (!CFG.balls) CFG.balls = CFG.lite ? 34 : 64;
+    applyUI();
+    buildBackground();
+    buildTree();
   }
 
-  // ---------- 交互 ----------
-  let lastX = 0, startT = 0, moved = 0, down = false, pinchStart = 0, scaleStart = 1;
-  function onStart(x) { down = true; lastX = x; startT = Date.now(); moved = 0; state.holding = true; state.burst = 1; }
-  function onMove(x) { if (!down) return; state.rot += (x - lastX) * 0.008; moved += Math.abs(x - lastX); lastX = x; }
-  function onEnd() { down = false; state.holding = false; }
-
-  canvas.addEventListener('touchstart', e => {
-    e.preventDefault();
-    if (e.touches.length === 1) onStart(e.touches[0].clientX);
-    else if (e.touches.length === 2) { pinchStart = dist(e.touches[0], e.touches[1]); scaleStart = state.scale; }
-  }, { passive: false });
-  canvas.addEventListener('touchmove', e => {
-    e.preventDefault();
-    if (e.touches.length === 1) onMove(e.touches[0].clientX);
-    else if (e.touches.length === 2) {
-      const d = dist(e.touches[0], e.touches[1]);
-      if (pinchStart > 0) state.scale = clamp(scaleStart * (d / pinchStart), 0.6, 1.8);
-    }
-  }, { passive: false });
-  canvas.addEventListener('touchend', e => { e.preventDefault(); onEnd(); }, { passive: false });
-  canvas.addEventListener('mousedown', e => onStart(e.clientX));
-  canvas.addEventListener('mousemove', e => onMove(e.clientX));
-  canvas.addEventListener('mouseup', onEnd);
-  canvas.addEventListener('mouseleave', onEnd);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); state.scale = clamp(state.scale - e.deltaY * 0.001, 0.6, 1.8); }, { passive: false });
-
-  function dist(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
-  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-
-  // ---------- 树顶星 ----------
-  function drawStar(x, y, r, time) {
-    const pulse = 0.72 + Math.sin(time * 3) * 0.28;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.shadowColor = '#fff3c4'; ctx.shadowBlur = 30 * pulse;
-    ctx.fillStyle = '#fff3c4';
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const ang = -Math.PI / 2 + (i * Math.PI) / 5;
-      const rr = i % 2 === 0 ? r * pulse : r * 0.45 * pulse;
-      ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
-    }
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-  }
-
-  // ---------- 主循环 ----------
-  function frame(ts) {
-    const time = ts / 1000;
-    state.autoRot += 0.003;
-    const rot = state.rot + state.autoRot;
-    if (!state.holding) state.burst = Math.max(0, state.burst - 0.02);
-    state.modeMix += ((cfg.mode === 1 ? 1 : 0) - state.modeMix) * 0.05;
-    const m = state.modeMix;
-    const burstR = 1 + state.burst * 0.5;
-
-    // 背景
-    const bg = ctx.createRadialGradient(cx, baseY, 0, cx, baseY, Math.max(W, H) * 0.7);
-    bg.addColorStop(0, '#0a1220'); bg.addColorStop(1, '#000000');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  /* ---------------- 绘制：背景 ---------------- */
+  function drawSky(t) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#050810');
+    g.addColorStop(0.42, '#08101c');
+    g.addColorStop(0.72, '#0a0c14');
+    g.addColorStop(1, '#04060b');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
 
     ctx.globalCompositeOperation = 'lighter';
 
-    // 极光
-    for (const a of aurora) {
+    // 极光带
+    for (var i = 0; i < AURORAS.length; i++) {
+      var a = AURORAS[i];
+      var baseYy = H * a.y;
+      var thick = H * a.thick;
       ctx.beginPath();
-      ctx.moveTo(0, a.baseY);
-      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, a.baseY + Math.sin(x * 0.01 + time * a.sp + a.phase) * a.amp);
-      for (let x = W; x >= 0; x -= 20) ctx.lineTo(x, a.baseY + a.thick + Math.sin(x * 0.01 + time * a.sp + a.phase) * a.amp);
+      var x, y;
+      for (x = -20; x <= W + 20; x += 16) {
+        y = baseYy + Math.sin(x / W * 6.2 + t * a.sp + a.ph) * H * a.amp
+                    + Math.sin(x / W * 13.4 - t * a.sp * 0.7 + a.ph) * H * a.amp * 0.4;
+        if (x === -20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      for (x = W + 20; x >= -20; x -= 16) {
+        y = baseYy + thick + Math.sin(x / W * 5.4 - t * a.sp * 1.1 + a.ph + 1.2) * H * a.amp
+                         + Math.sin(x / W * 11.0 + t * a.sp * 0.6 + a.ph) * H * a.amp * 0.5;
+        ctx.lineTo(x, y);
+      }
       ctx.closePath();
-      const g = ctx.createLinearGradient(0, a.baseY, 0, a.baseY + a.thick);
-      g.addColorStop(0, `rgba(${a.color},0.10)`); g.addColorStop(1, `rgba(${a.color},0)`);
-      ctx.fillStyle = g; ctx.fill();
+      var lg = ctx.createLinearGradient(0, baseYy - H * 0.02, 0, baseYy + thick);
+      lg.addColorStop(0, 'rgba(' + a.col + ',0)');
+      lg.addColorStop(0.35, 'rgba(' + a.col + ',0.115)');
+      lg.addColorStop(0.62, 'rgba(' + a.col + ',0.07)');
+      lg.addColorStop(1, 'rgba(' + a.col + ',0)');
+      ctx.fillStyle = lg;
+      ctx.fill();
     }
 
     // 星空
-    for (const s of stars) {
-      const tw = 0.3 + 0.7 * Math.abs(Math.sin(time * s.sp + s.phase));
-      ctx.fillStyle = `rgba(255,255,255,${0.25 * tw})`;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    for (var s = 0; s < STARS.length; s++) {
+      var st = STARS[s];
+      var tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * st.sp + st.ph));
+      var sx = st.x * W, sy = st.y * H;
+      ctx.globalAlpha = 0.55 * tw;
+      var sp = sprite(st.warm ? '#ffe8c8' : '#dceaff');
+      var r = st.s * 2.6;
+      ctx.drawImage(sp, sx - r, sy - r, r * 2, r * 2);
     }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
 
-    // 地面涟漪
-    for (let k = 0; k < 3; k++) {
-      const p = ((time * 0.3 + k / 3) % 1);
-      const rr = p * groundR;
-      ctx.strokeStyle = `rgba(255,215,160,${(1 - p) * 0.13})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(cx, baseY, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
-    }
+  function drawGround(t) {
+    ctx.globalCompositeOperation = 'lighter';
 
-    // 地面尘雾
-    for (const g of dust) {
-      const breathe = 1 + Math.sin(time * 1.5 + g.phase) * 0.06;
-      const rf = g.rf * breathe;
-      const gx = cx + Math.cos(g.a) * rf;
-      const gy = baseY + Math.sin(g.a) * rf * 0.32;
-      const fade = 1 - g.rf / groundR;
-      const tw = 0.4 + 0.6 * Math.abs(Math.sin(time * 2 + g.phase));
-      ctx.fillStyle = g.warm < 0.5
-        ? `rgba(255,190,150,${(0.18 + fade * 0.4) * tw})`
-        : `rgba(255,233,190,${(0.15 + fade * 0.38) * tw})`;
-      ctx.beginPath(); ctx.arc(gx, gy, g.size, 0, Math.PI * 2); ctx.fill();
-    }
+    // 地面暖光
+    ctx.save();
+    ctx.translate(cx, baseY);
+    ctx.scale(1, 0.30);
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, groundR * 1.5);
+    g.addColorStop(0, 'rgba(255,196,150,0.20)');
+    g.addColorStop(0.45, 'rgba(255,168,190,0.09)');
+    g.addColorStop(1, 'rgba(255,150,180,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, groundR * 1.5, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
 
-    // 树粒子（双模式过渡）
-    for (const p of tree) {
-      const theta = p.theta0 + p.offA + rot;
-      const x = Math.cos(theta) * p.offR;
-      const z = Math.sin(theta) * p.offR;
-      const fx = p.sx, fz = p.sz;
-      const fu = 0.5 + (p.sy - treeH * 0.5) / treeH;
-      const ix = x + (fx - x) * m, iz = z + (fz - z) * m, iu = p.u + (fu - p.u) * m;
-      const persp = 1 / (1 + iz * 0.002);
-      const sx = cx + ix * persp * state.scale;
-      const sy = topY + iu * treeH - iz * 0.1;
-      const tw = 0.55 + 0.45 * Math.sin(time * p.twSp + p.phase);
-      ctx.globalAlpha = Math.max(0, Math.min(1, (0.5 + tw * 0.5) * persp));
-      ctx.fillStyle = p.color;
-      ctx.beginPath(); ctx.arc(sx, sy, p.size * persp * burstR, 0, Math.PI * 2); ctx.fill();
+    // 呼吸涟漪
+    for (var k = 0; k < 3; k++) {
+      var p = ((t * 0.16 + k / 3) % 1);
+      var rr = groundR * (0.25 + p * 0.95);
+      ctx.globalAlpha = (1 - p) * (1 - p) * 0.30;
+      ctx.strokeStyle = 'rgba(255,206,168,1)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY, rr, rr * 0.30, 0, 0, 6.2832);
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
 
-    // 彩球
-    for (const b of balls) {
-      const pr = project(b.u, b.theta0 + rot, b.r);
-      ctx.save();
-      ctx.shadowColor = b.color; ctx.shadowBlur = 8;
-      ctx.fillStyle = b.color;
-      ctx.beginPath(); ctx.arc(pr.sx, pr.sy, b.size * pr.persp, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.6)';
-      ctx.beginPath(); ctx.arc(pr.sx - b.size * 0.3, pr.sy - b.size * 0.3, b.size * 0.25, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+    // 地面星尘
+    for (var d = 0; d < DUST.length; d++) {
+      var du = DUST[d];
+      var breathe = 1 + Math.sin(t * 0.9 + du.ph) * 0.05;
+      var rad = du.rf * groundR * breathe;
+      var dx = cx + Math.cos(du.a) * rad;
+      var dy = baseY + Math.sin(du.a) * rad * 0.30;
+      var fade = 1 - du.rf;
+      var twk = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.6 + du.ph));
+      ctx.globalAlpha = (0.10 + fade * 0.42) * twk;
+      var sp2 = sprite(du.s > 1.2 ? '#ffd9b0' : '#ffc4d8');
+      var s2 = du.s * 2.2;
+      ctx.drawImage(sp2, dx - s2, dy - s2, s2 * 2, s2 * 2);
     }
-
-    // 礼盒
-    for (const g of gifts) {
-      const pr = project(g.u, g.theta0 + rot, g.r);
-      ctx.fillStyle = g.color;
-      ctx.globalAlpha = 0.9;
-      ctx.fillRect(pr.sx - g.size / 2, pr.sy - g.size / 2, g.size, g.size);
-      ctx.globalAlpha = 1;
-    }
-
-    // 树顶星（圣诞树模式明显）
-    if (m < 0.5) drawStar(cx, topY - 12, 13, time);
-
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-
-    // 雪花
-    for (const f of flakes) {
-      f.y += f.speed; f.x += f.drift + Math.sin(time + f.phase) * 0.15;
-      if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
-      if (f.x < 0) f.x = W; if (f.x > W) f.x = 0;
-      ctx.fillStyle = `rgba(255,255,255,${f.opacity})`;
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
-    }
-
-    requestAnimationFrame(frame);
   }
 
-  // ---------- 面板绑定 ----------
-  const $ = id => document.getElementById(id);
-  $('panelBtn').addEventListener('click', () => $('panel').classList.toggle('open'));
+  function drawSnow(t) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < SNOW.length; i++) {
+      var f = SNOW[i];
+      var sp3 = sprite(f.warm ? '#fff1e0' : '#e8f2ff');
+      var r = f.r * 2.4;
+      ctx.globalAlpha = f.a * (0.6 + 0.4 * Math.sin(t * 0.8 + f.ph));
+      ctx.drawImage(sp3, f.x * W - r, f.y * H - r, r * 2, r * 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
 
-  $('particles').addEventListener('input', e => { cfg.particles = +e.target.value; $('vParticles').textContent = cfg.particles; rebuildTree(); });
-  $('balls').addEventListener('input', e => { cfg.balls = +e.target.value; $('vBalls').textContent = cfg.balls; rebuildTree(); });
-  $('gifts').addEventListener('input', e => { cfg.gifts = +e.target.value; $('vGifts').textContent = cfg.gifts; rebuildTree(); });
-  $('mainColor').addEventListener('input', e => { cfg.main = e.target.value; rebuildTree(); });
-  $('accentColor').addEventListener('input', e => { cfg.accent = e.target.value; rebuildTree(); });
-  $('modeTree').addEventListener('click', () => { cfg.mode = 0; $('modeTree').classList.add('active'); $('modeFloat').classList.remove('active'); });
-  $('modeFloat').addEventListener('click', () => { cfg.mode = 1; $('modeFloat').classList.add('active'); $('modeTree').classList.remove('active'); });
-  $('liteMode').addEventListener('change', e => { cfg.lite = e.target.checked; buildBackground(); rebuildTree(); });
+  /* ---------------- 绘制：树 ---------------- */
+  function drawStar(t, boost) {
+    var pulse = 0.86 + 0.14 * Math.sin(t * 1.8) + boost * 0.22;
+    var cy = topY - 8;
 
-  if (cfg.lite) $('liteMode').checked = true;
+    // 后方柔光
+    var rh = 40 * pulse;
+    gctx.globalAlpha = 0.30;
+    gctx.drawImage(sprite('#ffdca8'), cx - rh, cy - rh, rh * 2, rh * 2);
 
-  window.addEventListener('resize', resize);
+    // 四角星形
+    var s = 30 * pulse;
+    gctx.globalAlpha = 0.92;
+    gctx.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var ang = -Math.PI / 2 + i * Math.PI / 4;
+      var rad = (i % 2 === 0) ? s : s * 0.23;
+      var px = cx + Math.cos(ang) * rad;
+      var py = cy + Math.sin(ang) * rad;
+      if (i === 0) gctx.moveTo(px, py); else gctx.lineTo(px, py);
+    }
+    gctx.closePath();
+    var grd = gctx.createRadialGradient(cx, cy, 0, cx, cy, s);
+    grd.addColorStop(0, 'rgba(255,252,240,0.98)');
+    grd.addColorStop(0.35, 'rgba(255,236,196,0.85)');
+    grd.addColorStop(1, 'rgba(255,206,150,0.06)');
+    gctx.fillStyle = grd;
+    gctx.fill();
+
+    // 中心高光
+    gctx.globalAlpha = 0.85;
+    var rc = 13 * pulse;
+    gctx.drawImage(sprite('#fff6e2'), cx - rc, cy - rc, rc * 2, rc * 2);
+    gctx.globalAlpha = 1;
+  }
+
+  function renderScene(t) {
+    var m = S.modeMix;
+    var boost = S.level * 0.6 + S.burst * 0.9;
+
+    gctx.clearRect(0, 0, W, H);
+    gctx.globalCompositeOperation = 'lighter';
+
+    // 树体粒子
+    for (var i = 0; i < P.length; i++) {
+      var p = P[i];
+      var ang = p.th + S.rot;
+      var rr = p.rd * R * (1 + S.burst * 0.30);
+      var x = Math.cos(ang) * rr;
+      var z = Math.sin(ang) * rr;
+      var k = FOCAL / (FOCAL + z);
+      var kn = (k - 0.72) / 0.56;                    // 0 远 → 1 近
+      if (kn < 0) kn = 0; else if (kn > 1) kn = 1;
+
+      var yBase = topY + p.u * treeH;
+      var sx = cx + x * k * S.zoom;
+      var sy = yBase + z * 0.012 * S.zoom;
+
+      if (m > 0.001) {
+        var fx = cx + p.fx * W * 0.44 + Math.sin(t * 0.35 + p.ph) * 14;
+        var fy = H * 0.10 + p.fy * H * 0.76 + Math.cos(t * 0.28 + p.ph) * 12;
+        sx += (fx - sx) * m;
+        sy += (fy - sy) * m;
+      }
+
+      var tw = 0.62 + 0.38 * Math.sin(t * p.sp * 1.6 + p.ph);
+      var a = (0.20 + 0.80 * kn) * tw * (0.85 + boost * 0.35);
+      if (a <= 0.004) continue;
+      var sz = p.sz * (0.55 + 0.85 * kn) * 2.35;
+
+      gctx.globalAlpha = a > 1 ? 1 : a;
+      gctx.drawImage(sprite(p.col), sx - sz, sy - sz, sz * 2, sz * 2);
+    }
+
+    // 彩球
+    for (var b = 0; b < BALLS.length; b++) {
+      var o = BALLS[b];
+      var oa = o.th + S.rot;
+      var orr = o.rd * R;
+      var ox = Math.cos(oa) * orr;
+      var oz = Math.sin(oa) * orr;
+      var ok = FOCAL / (FOCAL + oz);
+      var osx = cx + ox * ok * S.zoom;
+      var osy = topY + o.u * treeH + oz * 0.012 * S.zoom;
+      var otw = 0.7 + 0.3 * Math.sin(t * 1.1 + o.ph);
+      var osz = o.sz * ok * (2.4 + boost * 0.5);
+      gctx.globalAlpha = (0.55 + 0.45 * (ok - 0.72) / 0.56) * otw;
+      gctx.drawImage(sprite(o.col), osx - osz, osy - osz, osz * 2, osz * 2);
+    }
+
+    gctx.globalAlpha = 1;
+
+    if (m < 0.6) drawStar(t, boost);
+
+    gctx.globalCompositeOperation = 'source-over';
+
+    // 合成：树 → 泛光
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 1;
+    ctx.drawImage(glowC, 0, 0, W, H);
+
+    bctx.clearRect(0, 0, bloomC.width, bloomC.height);
+    bctx.drawImage(glowC, 0, 0, bloomC.width, bloomC.height);
+    ctx.globalAlpha = 0.62 + boost * 0.2;
+    ctx.drawImage(bloomC, 0, 0, W, H);
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawVignette() {
+    var g = ctx.createRadialGradient(cx, H * 0.45, Math.min(W, H) * 0.28, cx, H * 0.5, Math.max(W, H) * 0.78);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.62, 'rgba(0,0,0,0.16)');
+    g.addColorStop(1, 'rgba(0,0,0,0.62)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* ---------------- 主循环 ---------------- */
+  var last = 0, fpsAcc = 0, fpsN = 0;
+
+  function loop(now) {
+    if (!last) last = now;
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    S.time += dt;
+    var t = S.time;
+
+    // 旋转惯性
+    S.rot += S.rotVel * dt * 60 + dt * 0.085;
+    S.rotVel *= Math.pow(0.93, dt * 60);
+    if (Math.abs(S.rotVel) < 0.00002) S.rotVel = 0;
+
+    // 长按绽放
+    if (S.down && (now - S.holdStart) > 240 && S.moved < 22) {
+      S.burst += (1 - S.burst) * Math.min(1, dt * 4.5);
+    } else {
+      S.burst += (0 - S.burst) * Math.min(1, dt * 3.2);
+    }
+
+    // 模式过渡
+    var target = CFG.mode === 1 ? 1 : 0;
+    S.modeMix += (target - S.modeMix) * Math.min(1, dt * 3.4);
+
+    // 音频电平
+    if (Music.analyser) {
+      Music.analyser.getByteFrequencyData(Music.data);
+      var sum = 0;
+      for (var i = 0; i < Music.data.length; i++) sum += Music.data[i];
+      var lv = sum / Music.data.length / 255;
+      S.level += (lv - S.level) * Math.min(1, dt * 6);
+    } else {
+      S.level *= 0.95;
+    }
+
+    // 雪花
+    for (var s = 0; s < SNOW.length; s++) {
+      var f = SNOW[s];
+      f.y += f.vy * dt;
+      f.x += (f.vx + Math.sin(t * 0.5 + f.ph) * 0.004) * dt;
+      if (f.y > 1.02) { f.y = -0.03; f.x = Math.random(); }
+      if (f.x < -0.03) f.x = 1.02;
+      if (f.x > 1.03) f.x = -0.02;
+    }
+
+    drawSky(t);
+    drawGround(t);
+    drawSnow(t);
+    renderScene(t);
+    drawVignette();
+
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------------- 音乐（Web Audio 实时合成） ---------------- */
+  var Music = {
+    ac: null, bus: null, master: null, analyser: null, data: null,
+    timer: null, nextTime: 0, step: 0, on: false, ready: false,
+
+    mtof: function (m) { return 440 * Math.pow(2, (m - 69) / 12); },
+
+    impulse: function (ac, dur, decay) {
+      var sr = ac.sampleRate;
+      var len = Math.floor(sr * dur);
+      var buf = ac.createBuffer(2, len, sr);
+      for (var ch = 0; ch < 2; ch++) {
+        var d = buf.getChannelData(ch);
+        for (var i = 0; i < len; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+        }
+      }
+      return buf;
+    },
+
+    init: function () {
+      if (this.ready) return true;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      var ac = new AC();
+      var master = ac.createGain();
+      master.gain.value = 0;
+      master.connect(ac.destination);
+
+      var analyser = ac.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.86;
+      analyser.connect(master);
+
+      var bus = ac.createGain();
+      bus.gain.value = 0.9;
+      bus.connect(analyser);
+
+      var conv = ac.createConvolver();
+      conv.buffer = this.impulse(ac, 2.8, 2.6);
+      var wet = ac.createGain();
+      wet.gain.value = 0.46;
+      bus.connect(conv);
+      conv.connect(wet);
+      wet.connect(analyser);
+
+      this.ac = ac; this.bus = bus; this.master = master;
+      this.analyser = analyser; this.data = new Uint8Array(analyser.frequencyBinCount);
+      this.ready = true;
+      return true;
+    },
+
+    bell: function (midi, at, dur, gain) {
+      var ac = this.ac;
+      var f = this.mtof(midi);
+      for (var v = 0; v < 2; v++) {
+        var o = ac.createOscillator();
+        o.type = v === 0 ? 'sine' : 'triangle';
+        o.frequency.value = f * (v === 0 ? 1 : 2.002);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(gain * (v === 0 ? 1 : 0.24), at + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+        o.connect(g);
+        g.connect(this.bus);
+        o.start(at);
+        o.stop(at + dur + 0.05);
+      }
+    },
+
+    pad: function (midis, at, dur) {
+      var ac = this.ac;
+      for (var i = 0; i < midis.length; i++) {
+        var o = ac.createOscillator();
+        o.type = 'triangle';
+        o.frequency.value = this.mtof(midis[i]);
+        o.detune.value = (i % 2 === 0 ? 4 : -4);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(0.030, at + dur * 0.42);
+        g.gain.linearRampToValueAtTime(0.0001, at + dur);
+        o.connect(g);
+        g.connect(this.bus);
+        o.start(at);
+        o.stop(at + dur + 0.1);
+      }
+    },
+
+    schedule: function () {
+      var ac = this.ac;
+      if (!ac) return;
+      var beat = 60 / 68;
+      var eighth = beat / 2;
+      var PROG = [
+        [60, 64, 67, 71],
+        [57, 60, 64, 67],
+        [53, 57, 60, 64],
+        [55, 59, 62, 67]
+      ];
+      var PATTERN = [0, 2, 1, 3, 2, 1, 0, 2];
+
+      while (this.nextTime < ac.currentTime + 0.4) {
+        var step = this.step;
+        var bar = Math.floor(step / 8) % 4;
+        var idx = step % 8;
+        var chord = PROG[bar];
+
+        if (idx === 0) {
+          this.pad([chord[0] - 12, chord[1] - 12, chord[2] - 12], this.nextTime, beat * 4.6);
+        }
+
+        var pick = PATTERN[idx];
+        var midi = chord[pick] + (idx % 4 === 3 ? 12 : 0);
+        this.bell(midi, this.nextTime, 1.5, 0.075);
+
+        if (idx === 4) {
+          this.bell(chord[3] + 12, this.nextTime + eighth * 0.25, 2.2, 0.045);
+        }
+
+        this.step++;
+        this.nextTime += eighth;
+      }
+    },
+
+    start: function () {
+      if (!this.init()) return false;
+      var ac = this.ac;
+      if (ac.state === 'suspended') ac.resume();
+      var self = this;
+      this.nextTime = ac.currentTime + 0.12;
+      this.step = 0;
+      this.master.gain.cancelScheduledValues(ac.currentTime);
+      this.master.gain.setValueAtTime(this.master.gain.value || 0.0001, ac.currentTime);
+      this.master.gain.linearRampToValueAtTime(0.34, ac.currentTime + 1.8);
+      if (this.timer) clearInterval(this.timer);
+      this.timer = setInterval(function () { self.schedule(); }, 130);
+      this.schedule();
+      this.on = true;
+      return true;
+    },
+
+    stop: function () {
+      if (!this.ac) return;
+      var ac = this.ac;
+      this.master.gain.cancelScheduledValues(ac.currentTime);
+      this.master.gain.setValueAtTime(this.master.gain.value, ac.currentTime);
+      this.master.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.9);
+      if (this.timer) { clearInterval(this.timer); this.timer = null; }
+      this.on = false;
+    }
+  };
+
+  /* ---------------- 交互 ---------------- */
+  var pointers = new Map();
+  var pinchStart = 0, zoomStart = 1, singleX = 0;
+
+  function nowMs() { return performance.now(); }
+
+  function onDown(e) {
+    if (e.target !== canvas) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      S.down = true;
+      S.holdStart = nowMs();
+      S.moved = 0;
+      singleX = e.clientX;
+      S.rotVel = 0;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    } else if (pointers.size === 2) {
+      var it = pointers.values();
+      var a = it.next().value, b = it.next().value;
+      pinchStart = Math.hypot(a.x - b.x, a.y - b.y);
+      zoomStart = S.zoom;
+    }
+  }
+
+  function onMove(e) {
+    var p = pointers.get(e.pointerId);
+    if (!p) return;
+    var dx = e.clientX - p.x;
+    var dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+
+    if (pointers.size === 1) {
+      S.rot += dx * 0.0072;
+      S.rotVel = dx * 0.0018;
+      S.moved += Math.abs(dx) + Math.abs(dy);
+    } else if (pointers.size === 2 && pinchStart > 4) {
+      var it = pointers.values();
+      var a = it.next().value, b = it.next().value;
+      var d = Math.hypot(a.x - b.x, a.y - b.y);
+      S.zoom = Math.max(0.6, Math.min(2.3, zoomStart * d / pinchStart));
+      S.moved += 4;
+    }
+  }
+
+  function onUp(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      var held = nowMs() - S.holdStart;
+      S.down = false;
+      if (S.moved < 10 && held < 300) {
+        var tNow = nowMs();
+        if (tNow - S.lastTap < 320 && Math.abs(e.clientX - S.lastTapX) < 40 && Math.abs(e.clientY - S.lastTapY) < 40) {
+          toggleMode();
+          S.lastTap = 0;
+        } else {
+          S.lastTap = tNow;
+          S.lastTapX = e.clientX;
+          S.lastTapY = e.clientY;
+        }
+      }
+      pinchStart = 0;
+    }
+  }
+
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('pointerleave', onUp);
+
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    S.zoom = Math.max(0.6, Math.min(2.3, S.zoom * Math.exp(-e.deltaY * 0.0011)));
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { S.rot -= 0.12; }
+    else if (e.key === 'ArrowRight') { S.rot += 0.12; }
+    else if (e.key === 'ArrowUp') { S.zoom = Math.min(2.3, S.zoom * 1.08); }
+    else if (e.key === 'ArrowDown') { S.zoom = Math.max(0.6, S.zoom / 1.08); }
+  });
+
+  /* ---------------- UI ---------------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var tipTimer = null;
+
+  function applyUI() {
+    $('rParticles').value = CFG.particles;
+    $('vParticles').textContent = CFG.particles;
+    $('rBalls').value = CFG.balls;
+    $('vBalls').textContent = CFG.balls;
+    $('cGold').value = CFG.gold;
+    $('cPink').value = CFG.pink;
+    $('cbLite').checked = CFG.lite;
+  }
+
+  function toggleMode() {
+    CFG.mode = CFG.mode === 0 ? 1 : 0;
+    $('btnMode').classList.toggle('on', CFG.mode === 1);
+    showTip(CFG.mode === 1 ? '星光漂浮 · 双击回到圣诞树' : '圣诞树 · 双击切换到漂浮');
+  }
+
+  function showTip(text) {
+    var el = $('tip');
+    el.textContent = text;
+    el.classList.remove('hide');
+    if (tipTimer) clearTimeout(tipTimer);
+    tipTimer = setTimeout(function () { el.classList.add('hide'); }, 4200);
+  }
+
+  $('btnPanel').addEventListener('click', function () {
+    $('panel').classList.toggle('open');
+  });
+
+  $('btnMode').addEventListener('click', toggleMode);
+
+  $('btnMusic').addEventListener('click', function () {
+    if (Music.on) {
+      Music.stop();
+      $('btnMusic').classList.remove('on');
+      $('btnMusic').textContent = '♪ 音乐';
+    } else {
+      var ok = Music.start();
+      if (ok) {
+        $('btnMusic').classList.add('on');
+        $('btnMusic').textContent = '♪ 播放中';
+      } else {
+        showTip('当前浏览器不支持音频合成');
+      }
+    }
+  });
+
+  $('rParticles').addEventListener('input', function (e) {
+    CFG.particles = parseInt(e.target.value, 10);
+    $('vParticles').textContent = CFG.particles;
+    buildTree();
+  });
+
+  $('rBalls').addEventListener('input', function (e) {
+    CFG.balls = parseInt(e.target.value, 10);
+    $('vBalls').textContent = CFG.balls;
+    buildTree();
+  });
+
+  $('cGold').addEventListener('input', function (e) {
+    CFG.gold = e.target.value;
+    buildTree();
+  });
+
+  $('cPink').addEventListener('input', function (e) {
+    CFG.pink = e.target.value;
+    buildTree();
+  });
+
+  $('cbLite').addEventListener('change', function (e) {
+    CFG.lite = e.target.checked;
+    resize();
+  });
+
+  window.addEventListener('resize', function () {
+    clearTimeout(window.__rt);
+    window.__rt = setTimeout(resize, 160);
+  });
+  window.addEventListener('orientationchange', function () {
+    setTimeout(resize, 260);
+  });
+
+  /* ---------------- 启动 ---------------- */
   resize();
-  requestAnimationFrame(frame);
+  if (isTouch) $('tip').textContent = '单指旋转 · 双指缩放 · 长按绽放 · 双击换形态';
+  showTip($('tip').textContent);
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>
