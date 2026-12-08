@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050912">
+<title>Aurora Noël · 极光圣诞树</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #050912; touch-action: none; }
+  body {
+    font-family: Georgia, "Times New Roman", "PingFang SC", "Microsoft YaHei", serif;
+    color: #fff; user-select: none; -webkit-user-select: none;
+  }
+  #scene { position: fixed; inset: 0; display: block; }
+
+  .title {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 22px); left: 22px;
+    z-index: 6; pointer-events: none;
+    font-family: "Snell Roundhand", "Brush Script MT", Georgia, serif;
+    font-style: italic; font-size: clamp(22px, 6vw, 32px); letter-spacing: 1px;
+    background: linear-gradient(90deg, #ffe9c9, #ffd9e8, #fff3c4);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 10px rgba(255,215,160,.5));
+  }
+  .hint {
+    position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); left: 0; right: 0;
+    text-align: center; font-size: 12px; color: rgba(255,255,255,.42); z-index: 6; letter-spacing: 1px;
+    pointer-events: none;
+  }
+
+  /* 控制面板 */
+  .panel-btn {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 16px); right: 16px; z-index: 7;
+    width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
+    background: rgba(20,30,48,.55); backdrop-filter: blur(8px); color: #fff; font-size: 18px; cursor: pointer;
+  }
+  .panel {
+    position: fixed; top: calc(env(safe-area-inset-top, 0px) + 68px); right: 16px; z-index: 7;
+    width: 240px; max-width: calc(100vw - 32px);
+    background: rgba(14,22,38,.82); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.15); border-radius: 16px; padding: 16px;
+    display: none; flex-direction: column; gap: 14px;
+  }
+  .panel.open { display: flex; }
+  .panel h3 { font-size: 14px; font-weight: 600; letter-spacing: 1px; color: #ffe9c9; }
+  .row { display: flex; flex-direction: column; gap: 6px; }
+  .row label { font-size: 12px; color: rgba(255,255,255,.75); display: flex; justify-content: space-between; }
+  .row label b { color: #ffd98a; font-weight: 500; }
+  input[type=range] { width: 100%; accent-color: #ffd98a; }
+  .colors { display: flex; gap: 12px; }
+  .colors .row { flex: 1; }
+  input[type=color] { width: 100%; height: 30px; border: none; background: none; cursor: pointer; }
+  .btns { display: flex; gap: 8px; }
+  .btns button {
+    flex: 1; padding: 9px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.2);
+    background: rgba(255,255,255,.08); color: #fff; font-size: 13px; cursor: pointer;
+  }
+  .btns button.active { background: #ffd98a; color: #20160a; border-color: #ffd98a; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.75); }
+  .check input { accent-color: #ffd98a; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="title">Merry Christmas</div>
+<div class="hint">拖动旋转 · 滚轮/双指缩放 · 按住画面绽放星光</div>
+
+<button class="panel-btn" id="panelBtn" aria-label="设置">⚙</button>
+<div class="panel" id="panel">
+  <h3>圣诞布置</h3>
+  <div class="row">
+    <label>粒子数量 <b id="vParticles">6000</b></label>
+    <input type="range" id="particles" min="1000" max="6000" step="200" value="6000">
+  </div>
+  <div class="row">
+    <label>彩球数量 <b id="vBalls">220</b></label>
+    <input type="range" id="balls" min="0" max="600" step="10" value="220">
+  </div>
+  <div class="row">
+    <label>礼盒数量 <b id="vGifts">220</b></label>
+    <input type="range" id="gifts" min="0" max="600" step="10" value="220">
+  </div>
+  <div class="colors">
+    <div class="row"><label>主色</label><input type="color" id="mainColor" value="#ffd98a"></div>
+    <div class="row"><label>点缀色</label><input type="color" id="accentColor" value="#ff5964"></div>
+  </div>
+  <div class="btns">
+    <button id="modeTree" class="active">🎄 圣诞树</button>
+    <button id="modeFloat">✨ 星光漂浮</button>
+  </div>
+  <label class="check"><input type="checkbox" id="liteMode"> 低配模式（lite，减少粒子与特效）</label>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  let W, H, DPR, cx, baseY, treeH, treeR, topY, groundR;
+
+  const isLite = /[?&]lite\b/.test(location.search);
+
+  const cfg = {
+    particles: isLite ? 1500 : 6000,
+    balls: 220,
+    gifts: 220,
+    main: '#ffd98a',
+    accent: '#ff5964',
+    mode: 0,          // 0 圣诞树 / 1 星光漂浮
+    lite: isLite
+  };
+
+  const state = { rot: 0, scale: 1, burst: 0, holding: false, autoRot: 0, modeMix: 0 };
+
+  let stars = [], tree = [], balls = [], gifts = [], flakes = [], aurora = [], dust = [];
+
+  // ---------- 尺寸 ----------
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 1.45); // 文档：DPR 上限 1.45
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    cx = W / 2;
+    baseY = H * 0.7;
+    treeH = Math.min(H * 0.44, W * 0.8);
+    treeR = treeH * 0.4;
+    topY = baseY - treeH;
+    groundR = Math.min(W * 0.5, H * 0.34);
+    buildBackground();
+    rebuildTree();
+  }
+
+  // ---------- 背景：星空 / 极光 / 雪花 / 地面尘雾 ----------
+  function buildBackground() {
+    stars = [];
+    const sn = cfg.lite ? 120 : 260;
+    for (let i = 0; i < sn; i++) {
+      stars.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: Math.random() * 1.3 + 0.3, phase: Math.random() * Math.PI * 2,
+        sp: 0.5 + Math.random() * 1.5
+      });
+    }
+
+    aurora = [];
+    const cols = ['120,220,200', '150,170,255', '120,200,235'];
+    for (let i = 0; i < 3; i++) {
+      aurora.push({
+        baseY: H * (0.08 + i * 0.09), color: cols[i],
+        phase: Math.random() * Math.PI * 2, sp: 0.2 + Math.random() * 0.16,
+        amp: 16 + Math.random() * 16, thick: 48 + Math.random() * 30
+      });
+    }
+
+    flakes = [];
+    const fn = cfg.lite ? 40 : 90;
+    for (let i = 0; i < fn; i++) {
+      flakes.push({
+        x: Math.random() * W, y: Math.random() * H,
+        r: 0.6 + Math.random() * 1.6, speed: 0.35 + Math.random() * 0.9,
+        drift: (Math.random() - 0.5) * 0.5, opacity: 0.2 + Math.random() * 0.45,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    dust = [];
+    const dn = cfg.lite ? 200 : 500;
+    for (let i = 0; i < dn; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const rf = Math.pow(Math.random(), 0.55) * groundR;
+      dust.push({ a, rf, size: 0.4 + Math.random() * 1.1, phase: Math.random() * Math.PI * 2, warm: Math.random() });
+    }
+  }
+
+  // ---------- 树 / 彩球 / 礼盒 ----------
+  function pickColor() {
+    const p = Math.random();
+    if (p < 0.62) return cfg.main;        // 62% 主色（暖金）
+    if (p < 0.80) return cfg.accent;       // 18% 点缀（圣诞红）
+    if (p < 0.92) return '#fff6e8';         // 12% 米白
+    return '#bfe6ff';                       // 8% 冰蓝
+  }
+
+  function rebuildTree() {
+    const N = cfg.particles;
+    tree = [];
+    for (let i = 0; i < N; i++) {
+      const u = Math.pow(Math.random(), 0.85);
+      const rBase = treeR * u;
+      const theta0 = u * 6.5 * Math.PI * 2;
+      const sa = Math.random() * Math.PI * 2;
+      const sr = treeR * (0.6 + Math.random() * 0.9);
+      tree.push({
+        u, theta0,
+        offA: (Math.random() - 0.5) * 0.5,
+        offR: rBase * (0.82 + Math.random() * 0.36),
+        sx: Math.cos(sa) * sr, sz: Math.sin(sa) * sr,
+        sy: treeH * 0.5 + (Math.random() - 0.5) * treeH * 0.7,
+        size: 0.7 + Math.random() * 1.5,
+        color: pickColor(), phase: Math.random() * Math.PI * 2,
+        twSp: 1.4 + Math.random() * 1.8
+      });
+    }
+
+    balls = [];
+    for (let i = 0; i < cfg.balls; i++) {
+      const u = 0.15 + Math.random() * 0.8;
+      const r = treeR * u * (0.85 + Math.random() * 0.2);
+      balls.push({ u, theta0: Math.random() * Math.PI * 2, r, size: 3.5 + Math.random() * 3, color: Math.random() < 0.5 ? cfg.accent : '#fff6e8', phase: Math.random() * Math.PI * 2 });
+    }
+
+    gifts = [];
+    for (let i = 0; i < cfg.gifts; i++) {
+      const u = 0.45 + Math.random() * 0.55;
+      const r = treeR * u * Math.random() * 0.8;
+      gifts.push({ u, theta0: Math.random() * Math.PI * 2, r, size: 4 + Math.random() * 4, color: Math.random() < 0.5 ? cfg.accent : cfg.main, phase: Math.random() * Math.PI * 2 });
+    }
+  }
+
+  // ---------- 投影 ----------
+  function project(u, theta, r) {
+    const x = Math.cos(theta) * r, z = Math.sin(theta) * r;
+    const persp = 1 / (1 + z * 0.002);
+    return { sx: cx + x * persp * state.scale, sy: topY + u * treeH - z * 0.1, persp };
+  }
+
+  // ---------- 交互 ----------
+  let lastX = 0, startT = 0, moved = 0, down = false, pinchStart = 0, scaleStart = 1;
+  function onStart(x) { down = true; lastX = x; startT = Date.now(); moved = 0; state.holding = true; state.burst = 1; }
+  function onMove(x) { if (!down) return; state.rot += (x - lastX) * 0.008; moved += Math.abs(x - lastX); lastX = x; }
+  function onEnd() { down = false; state.holding = false; }
+
+  canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (e.touches.length === 1) onStart(e.touches[0].clientX);
+    else if (e.touches.length === 2) { pinchStart = dist(e.touches[0], e.touches[1]); scaleStart = state.scale; }
+  }, { passive: false });
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (e.touches.length === 1) onMove(e.touches[0].clientX);
+    else if (e.touches.length === 2) {
+      const d = dist(e.touches[0], e.touches[1]);
+      if (pinchStart > 0) state.scale = clamp(scaleStart * (d / pinchStart), 0.6, 1.8);
+    }
+  }, { passive: false });
+  canvas.addEventListener('touchend', e => { e.preventDefault(); onEnd(); }, { passive: false });
+  canvas.addEventListener('mousedown', e => onStart(e.clientX));
+  canvas.addEventListener('mousemove', e => onMove(e.clientX));
+  canvas.addEventListener('mouseup', onEnd);
+  canvas.addEventListener('mouseleave', onEnd);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); state.scale = clamp(state.scale - e.deltaY * 0.001, 0.6, 1.8); }, { passive: false });
+
+  function dist(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  // ---------- 树顶星 ----------
+  function drawStar(x, y, r, time) {
+    const pulse = 0.72 + Math.sin(time * 3) * 0.28;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.shadowColor = '#fff3c4'; ctx.shadowBlur = 30 * pulse;
+    ctx.fillStyle = '#fff3c4';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 === 0 ? r * pulse : r * 0.45 * pulse;
+      ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // ---------- 主循环 ----------
+  function frame(ts) {
+    const time = ts / 1000;
+    state.autoRot += 0.003;
+    const rot = state.rot + state.autoRot;
+    if (!state.holding) state.burst = Math.max(0, state.burst - 0.02);
+    state.modeMix += ((cfg.mode === 1 ? 1 : 0) - state.modeMix) * 0.05;
+    const m = state.modeMix;
+    const burstR = 1 + state.burst * 0.5;
+
+    // 背景
+    const bg = ctx.createRadialGradient(cx, baseY, 0, cx, baseY, Math.max(W, H) * 0.7);
+    bg.addColorStop(0, '#0a1220'); bg.addColorStop(1, '#000000');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    // 极光
+    for (const a of aurora) {
+      ctx.beginPath();
+      ctx.moveTo(0, a.baseY);
+      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, a.baseY + Math.sin(x * 0.01 + time * a.sp + a.phase) * a.amp);
+      for (let x = W; x >= 0; x -= 20) ctx.lineTo(x, a.baseY + a.thick + Math.sin(x * 0.01 + time * a.sp + a.phase) * a.amp);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, a.baseY, 0, a.baseY + a.thick);
+      g.addColorStop(0, `rgba(${a.color},0.10)`); g.addColorStop(1, `rgba(${a.color},0)`);
+      ctx.fillStyle = g; ctx.fill();
+    }
+
+    // 星空
+    for (const s of stars) {
+      const tw = 0.3 + 0.7 * Math.abs(Math.sin(time * s.sp + s.phase));
+      ctx.fillStyle = `rgba(255,255,255,${0.25 * tw})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 地面涟漪
+    for (let k = 0; k < 3; k++) {
+      const p = ((time * 0.3 + k / 3) % 1);
+      const rr = p * groundR;
+      ctx.strokeStyle = `rgba(255,215,160,${(1 - p) * 0.13})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, baseY, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // 地面尘雾
+    for (const g of dust) {
+      const breathe = 1 + Math.sin(time * 1.5 + g.phase) * 0.06;
+      const rf = g.rf * breathe;
+      const gx = cx + Math.cos(g.a) * rf;
+      const gy = baseY + Math.sin(g.a) * rf * 0.32;
+      const fade = 1 - g.rf / groundR;
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(time * 2 + g.phase));
+      ctx.fillStyle = g.warm < 0.5
+        ? `rgba(255,190,150,${(0.18 + fade * 0.4) * tw})`
+        : `rgba(255,233,190,${(0.15 + fade * 0.38) * tw})`;
+      ctx.beginPath(); ctx.arc(gx, gy, g.size, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 树粒子（双模式过渡）
+    for (const p of tree) {
+      const theta = p.theta0 + p.offA + rot;
+      const x = Math.cos(theta) * p.offR;
+      const z = Math.sin(theta) * p.offR;
+      const fx = p.sx, fz = p.sz;
+      const fu = 0.5 + (p.sy - treeH * 0.5) / treeH;
+      const ix = x + (fx - x) * m, iz = z + (fz - z) * m, iu = p.u + (fu - p.u) * m;
+      const persp = 1 / (1 + iz * 0.002);
+      const sx = cx + ix * persp * state.scale;
+      const sy = topY + iu * treeH - iz * 0.1;
+      const tw = 0.55 + 0.45 * Math.sin(time * p.twSp + p.phase);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (0.5 + tw * 0.5) * persp));
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(sx, sy, p.size * persp * burstR, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 彩球
+    for (const b of balls) {
+      const pr = project(b.u, b.theta0 + rot, b.r);
+      ctx.save();
+      ctx.shadowColor = b.color; ctx.shadowBlur = 8;
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.arc(pr.sx, pr.sy, b.size * pr.persp, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.6)';
+      ctx.beginPath(); ctx.arc(pr.sx - b.size * 0.3, pr.sy - b.size * 0.3, b.size * 0.25, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 礼盒
+    for (const g of gifts) {
+      const pr = project(g.u, g.theta0 + rot, g.r);
+      ctx.fillStyle = g.color;
+      ctx.globalAlpha = 0.9;
+      ctx.fillRect(pr.sx - g.size / 2, pr.sy - g.size / 2, g.size, g.size);
+      ctx.globalAlpha = 1;
+    }
+
+    // 树顶星（圣诞树模式明显）
+    if (m < 0.5) drawStar(cx, topY - 12, 13, time);
+
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 雪花
+    for (const f of flakes) {
+      f.y += f.speed; f.x += f.drift + Math.sin(time + f.phase) * 0.15;
+      if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+      if (f.x < 0) f.x = W; if (f.x > W) f.x = 0;
+      ctx.fillStyle = `rgba(255,255,255,${f.opacity})`;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- 面板绑定 ----------
+  const $ = id => document.getElementById(id);
+  $('panelBtn').addEventListener('click', () => $('panel').classList.toggle('open'));
+
+  $('particles').addEventListener('input', e => { cfg.particles = +e.target.value; $('vParticles').textContent = cfg.particles; rebuildTree(); });
+  $('balls').addEventListener('input', e => { cfg.balls = +e.target.value; $('vBalls').textContent = cfg.balls; rebuildTree(); });
+  $('gifts').addEventListener('input', e => { cfg.gifts = +e.target.value; $('vGifts').textContent = cfg.gifts; rebuildTree(); });
+  $('mainColor').addEventListener('input', e => { cfg.main = e.target.value; rebuildTree(); });
+  $('accentColor').addEventListener('input', e => { cfg.accent = e.target.value; rebuildTree(); });
+  $('modeTree').addEventListener('click', () => { cfg.mode = 0; $('modeTree').classList.add('active'); $('modeFloat').classList.remove('active'); });
+  $('modeFloat').addEventListener('click', () => { cfg.mode = 1; $('modeFloat').classList.add('active'); $('modeTree').classList.remove('active'); });
+  $('liteMode').addEventListener('change', e => { cfg.lite = e.target.checked; buildBackground(); rebuildTree(); });
+
+  if (cfg.lite) $('liteMode').checked = true;
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
+
+# Aurora Noël · 极光圣诞树
+
+深冬极光夜空下的交互式粒子圣诞树，纯原生 HTML + Canvas 实现，**单文件、无外部依赖、双击即可离线打开**，也可直接部署到 GitHub Pages。
+
+## ✨ 功能
+
+- 极光波浪夜空、闪烁星空、飘落细雪、地面金尘与呼吸涟漪
+- 粒子圣诞树（暖金 / 圣诞红 / 米白 / 冰蓝按比例分布），树顶金色脉动星
+- 彩球、礼盒装饰，数量可调
+- 两种展示模式：**圣诞树 / 星光漂浮**，平滑过渡
+- 交互：单指/鼠标拖动旋转，滚轮/双指捏合缩放，按住画面绽放星光
+- 布置面板：粒子数量（1000–6000）、彩球数量、礼盒数量、主色、点缀色
+- 低配模式：网址后加 `?lite`，或在面板勾选，自动减少粒子与特效，适配低端手机
+- 手机竖屏与桌面自适应，DPR 上限 1.45，目标流畅运行
+
+## 🎨 配色与参数（来自项目提示词）
+
+| 项目 | 取值 |
+| --- | --- |
+| 主色 / 点缀色 | `#ffd98a` / `#ff5964` |
+| 粒子颜色比例 | 主色 62% · 点缀 18% · 米白 12% · 冰蓝 8% |
+| 默认粒子 / 彩球 / 礼盒 | 6000 / 220 / 220 |
+| 彩球礼盒可调范围 | 0–600 |
+| 低配粒子 | 1500 |
+| DPR 上限 | 1.45 |
+
+## 🖥 本地预览
+
+直接双击 `index.html`，用 Chrome / Edge / Safari 打开即可，无需安装 Node、无需打包。
+
+> 说明：本单文件版本聚焦场景视觉与交互；原版项目的相册上传（IndexedDB）、音乐频谱律动、摄像头手势识别（MediaPipe）属于进阶功能，需要额外模型与后端配合，未包含在本单文件内。
+
+## 📁 目录结构
+
+```
+aurora-noel/
+├── index.html   # 唯一网页文件，部署首页
+└── README.md    # 本说明与部署规程
+```
+
+## 🚀 部署到 GitHub Pages（详细规程）
+
+### 第 1 步：准备 GitHub 账号
+1. 打开 <https://github.com>，注册并登录（已有账号直接登录）。
+2. 记住你的 **用户名**，最终网址会用到它。
+
+### 第 2 步：新建公开仓库
+1. 点右上角 `+` → `New repository`。
+2. 填写：
+   - **Repository name**：`aurora-noel`（英文小写，最终网址与此一致）
+   - **Visibility**：选择 **Public**（私有仓库无法免费开启 Pages）
+   - 不要勾选 `Add a README file` / `.gitignore` / `license`（保持空仓库，避免冲突）
+3. 点绿色 `Create repository`。
+
+### 第 3 步：上传 index.html
+1. 进入刚建好的仓库，点 `Add file` → `Upload files`。
+2. 把本地的 `index.html` 拖进上传框（注意：**必须是根目录下的 `index.html`**，不要套一层文件夹）。
+3. 底部提交信息可填 `add christmas tree`，点 `Commit changes`。
+
+> 文件名必须是 `index.html`，大小写一致；改成别的名字，Pages 不会自动识别为首页。
+
+### 第 4 步：开启 GitHub Pages
+1. 仓库顶部点 `Settings` → 左侧菜单 `Pages`。
+2. **Build and deployment** → **Source** 选择 `Deploy from a branch`。
+3. **Branch**：选 `main`，文件夹选 `/(root)`，点 `Save`。
+4. 等待 1–3 分钟（首次部署稍慢）。
+
+### 第 5 步：访问线上网页
+部署完成后，回到 Pages 页面会显示网址：
+
+```
+https://你的用户名.github.io/aurora-noel/
+```
+
+复制到手机或浏览器打开，即可看到极光圣诞树。低配模式访问：
+
+```
+https://你的用户名.github.io/aurora-noel/?lite
+```
+
+### 第 6 步：后续更新
+修改本地 `index.html` 后，重复第 3 步重新上传覆盖旧文件并提交；Pages 会自动重新部署，刷新页面即可（必要时强制刷新 `Ctrl+Shift+R` 清缓存）。
+
+## 🐛 常见问题
+
+| 现象 | 原因 / 解决 |
+| --- | --- |
+| 打开链接只看到文件列表或 404 | 根目录缺少 `index.html`，或文件名/大小写不对；确认文件直接在仓库根目录 |
+| 页面空白、样式/粒子丢失 | 单文件版无外部资源，若仍空白请确认上传完整、未被截断；强制刷新清缓存 |
+| 手机卡顿 | 开启 `?lite` 低配模式，或在面板调低粒子数量、彩球礼盒数量 |
+| 改了代码线上没变化 | 等待部署完成，或浏览器强制刷新清缓存 |
+| Pages 选项不可用 | 仓库必须是 Public；确认已上传至少一个文件 |
+
+## 📜 许可
+
+代码以 MIT License 发布，可自由使用与修改，保留版权声明即可。
