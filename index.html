@@ -749,9 +749,10 @@
         // 被树体挡住的部分淡出，避免"透视"感
         var uu = (ringY - topY) / treeH;
         var rCone = R * uu;
-        var vis = (Math.abs(o.x) - rCone * 1.15) / (rCone * 0.9);
+        var vis = (Math.abs(o.x) - rCone * 1.3) / (rCone * 0.9);
         vis = vis < 0 ? 0 : (vis > 1 ? 1 : vis);
         alpha *= 0.62 * vis;
+        if (vis <= 0.02) continue;   // 完全被树挡住就不画，避免残影
       }
       if (alpha > 1) alpha = 1;
       if (alpha < 0.02) continue;
