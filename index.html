@@ -152,7 +152,7 @@
   }
 
   /* ---------------- 场景数据 ---------------- */
-  var P = [], BALLS = [], STARS = [], SNOW = [], AURORAS = [], DUST = [];
+  var P = [], BALLS = [], STARS = [], SNOW = [], AURORAS = [], DUST = [], MIST = [];
 
   function buildBackground() {
     STARS.length = 0;
@@ -204,6 +204,23 @@
         ph: Math.random() * 6.28,
         sp: 0.6 + Math.random() * 1.6,
         s: 0.5 + Math.random() * 1.4
+      });
+    }
+
+    // 树底薄雾（体积感烟雾）
+    MIST.length = 0;
+    var mn = CFG.lite ? 22 : 46;
+    for (var n = 0; n < mn; n++) {
+      var mang = Math.random() * 6.2832;
+      MIST.push({
+        ang: mang,
+        rf: 0.30 + Math.random() * 0.95,
+        r: (0.18 + Math.random() * 0.30) * treeH,
+        ph: Math.random() * 6.28,
+        sp: 0.12 + Math.random() * 0.26,
+        rise: Math.random() * 0.6,
+        col: Math.random() < 0.42 ? '#ffcf9e' : (Math.random() < 0.55 ? '#ffc2da' : '#ffe6c4'),
+        a: 0.035 + Math.random() * 0.05
       });
     }
   }
@@ -434,12 +451,37 @@
     gctx.globalAlpha = 1;
   }
 
+  function drawMist(t) {
+    // 贴地雾带：把零散雾团连成一片
+    var fw = groundR * 2.6;
+    var breath = 0.75 + 0.25 * Math.sin(t * 0.35);
+    gctx.globalAlpha = 0.15 * breath;
+    gctx.drawImage(sprite('#ffd9b4'), cx - fw, baseY - fw * 0.20, fw * 2, fw * 0.40);
+    gctx.globalAlpha = 0.09 * breath;
+    gctx.drawImage(sprite('#ffd0e2'), cx - fw * 0.9, baseY - fw * 0.14, fw * 1.8, fw * 0.28);
+    gctx.globalAlpha = 1;
+    for (var i = 0; i < MIST.length; i++) {
+      var m = MIST[i];
+      var ang = m.ang + Math.sin(t * m.sp + m.ph) * 0.35;
+      var rr = (m.rf + Math.sin(t * m.sp * 0.8 + m.ph) * 0.10) * groundR * 1.45;
+      var x = cx + Math.cos(ang) * rr;
+      var y = baseY + Math.sin(ang) * rr * 0.22 - m.r * (0.10 + m.rise * 0.30)
+              - Math.sin(t * m.sp + m.ph * 1.7) * 9;
+      var breathe = 0.6 + 0.4 * Math.sin(t * m.sp * 0.9 + m.ph * 2.1);
+      var rad = m.r * (0.9 + 0.18 * breathe);
+      gctx.globalAlpha = m.a * (0.55 + 0.45 * breathe);
+      gctx.drawImage(sprite(m.col), x - rad, y - rad * 0.72, rad * 2, rad * 1.44);
+    }
+    gctx.globalAlpha = 1;
+  }
+
   function renderScene(t) {
     var m = S.modeMix;
     var boost = S.level * 0.6 + S.burst * 0.9;
 
     gctx.clearRect(0, 0, W, H);
     gctx.globalCompositeOperation = 'lighter';
+    drawMist(t);
 
     // 树体粒子
     for (var i = 0; i < P.length; i++) {
