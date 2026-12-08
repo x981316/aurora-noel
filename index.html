@@ -123,12 +123,15 @@
 
   var isTouch = (window.matchMedia && matchMedia('(hover:none)').matches) ||
                 /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  // 只有真正的手机才默认走低配，桌面/平板保持完整密度
+  var isPhone = /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent) ||
+                ((window.innerWidth || 1024) < 640 && isTouch);
   var liteParam = /[?&]lite\b/.test(location.search);
 
   var CFG = {
     particles: 0, balls: 0,
     gold: '#ffd18a', pink: '#ffb3d1',
-    lite: liteParam || isTouch,
+    lite: liteParam || isPhone,
     mode: 0,
     blur: 0.66
   };
@@ -302,7 +305,7 @@
     topY = baseY - treeH;
     groundR = Math.min(W * 0.46, H * 0.30);
 
-    CFG.particles = CFG.lite ? 3200 : 7200;
+    CFG.particles = CFG.lite ? 3800 : 7200;
     if (!CFG.balls) CFG.balls = CFG.lite ? 34 : 64;
     resizeBG();
     applyUI();
@@ -741,14 +744,14 @@
       FRAME_RECTS.push({ x: sx - w / 2, y: sy - h / 2, w: w, h: h, p: o.p, index: j });
 
       var alpha = 0.62 + 0.38 * depth + hov * 0.3;
-      if (!wantBack) alpha = Math.min(1, alpha + 0.18);
+      if (!wantBack) alpha = 1;
       if (wantBack) {
         // 被树体挡住的部分淡出，避免"透视"感
         var uu = (ringY - topY) / treeH;
         var rCone = R * uu;
-        var vis = (Math.abs(o.x) - rCone * 0.9) / (rCone * 0.6);
+        var vis = (Math.abs(o.x) - rCone * 1.15) / (rCone * 0.9);
         vis = vis < 0 ? 0 : (vis > 1 ? 1 : vis);
-        alpha *= 0.85 * vis;
+        alpha *= 0.62 * vis;
       }
       if (alpha > 1) alpha = 1;
       if (alpha < 0.02) continue;
@@ -878,8 +881,8 @@
     drawSky(t);
     drawGround(t);
     drawSnow(t, false);
-    drawAlbum(t, true);      // 环后方相框（被树体遮挡）
     renderScene(t);
+    drawAlbum(t, true);      // 环后方相框（带空气感，靠近树体自动淡出）
     drawAlbum(t, false);     // 环前方相框
     drawSnow(t, true);
     drawVignette();
