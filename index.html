@@ -741,6 +741,8 @@
       FRAME_RECTS.push({ x: sx - w / 2, y: sy - h / 2, w: w, h: h, p: o.p, index: j });
 
       var alpha = 0.62 + 0.38 * depth + hov * 0.3;
+      if (!wantBack) alpha = Math.min(1, alpha + 0.18);
+      if (wantBack) alpha *= 0.62;
       if (alpha > 1) alpha = 1;
 
       ctx.save();
