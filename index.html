@@ -916,11 +916,13 @@
   function loadMediaPipe() {
     var i = 0;
     function tryNext() {
-      if (i >= MP_SETS.length) return Promise.reject(new Error('模型加载失败，请检查网络'));
+      if (i >= MP_SETS.length) return Promise.reject(new Error('手势模型加载失败，请检查网络'));
       var set = MP_SETS[i++];
-      return loadScript(set.camera + 'camera_utils.js', 12000)
-        .then(function () { return loadScript(set.hands + 'hands.js', 22000); })
-        .then(function () { return set.hands; })
+      return loadScript(set.hands + 'hands.js', 22000)
+        .then(function () {
+          if (typeof Hands === 'undefined') throw new Error('retry');
+          return set.hands;
+        })
         .catch(tryNext);
     }
     return tryNext();
@@ -934,19 +936,30 @@
   function startHand() {
     if (G.active || G.loading) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showTip('当前环境无法使用摄像头（需要 HTTPS 或 localhost）');
+      showTip('当前环境无法使用摄像头（需要 HTTPS 或 localhost 打开）');
       return;
     }
     G.loading = true;
-    document.getElementById('camBox').classList.add('show');
-    setCamTip('正在加载手势模型…');
+    var box = document.getElementById('camBox');
+    box.classList.add('show');
+    setCamTip('正在请求摄像头权限…');
 
-    loadMediaPipe().then(function (base) {
-      if (typeof Hands === 'undefined' || typeof Camera === 'undefined') throw new Error('sdk missing');
-      var video = document.getElementById('cam');
-      var hands = new Hands({
-        locateFile: function (f) { return base + f; }
-      });
+    var video = document.getElementById('cam');
+
+    navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+      audio: false
+    }).then(function (stream) {
+      G._stream = stream;
+      video.srcObject = stream;
+      var p = video.play();
+      return p && p.catch ? p.catch(function () {}) : p;
+    }).then(function () {
+      setCamTip('正在加载手势模型…');
+      return loadMediaPipe();
+    }).then(function (handsBase) {
+      if (typeof Hands === 'undefined') throw new Error('手势模型未就绪');
+      var hands = new Hands({ locateFile: function (f) { return handsBase + f; } });
       hands.setOptions({
         maxNumHands: 1,
         modelComplexity: 0,
@@ -955,45 +968,51 @@
       });
       hands.onResults(onHandResults);
       G._hands = hands;
-
-      var cam = new Camera(video, {
-        onFrame: function () {
-          return hands.send({ image: video }).catch(function () {});
-        },
-        width: 640,
-        height: 480
-      });
-
-      var started = cam.start();
-      var guard = new Promise(function (_, rej) {
-        setTimeout(function () { rej(new Error('摄像头启动超时')); }, 20000);
-      });
-      return Promise.race([started, guard]).then(function () {
-        G._camera = cam;
-        G.active = true;
-        G.ready = true;
-        G.loading = false;
-        document.getElementById('btnHand').classList.add('on');
-        setCamTip('识别中 · 食指移动 · 捏合抓取 · 张开手掌绽放');
-        showTip('手势已开启：食指控制光标，捏合放大相框，张开手掌绽放星光');
-      });
+      G.active = true;
+      G.ready = true;
+      G.loading = false;
+      document.getElementById('btnHand').classList.add('on');
+      setCamTip('识别中 · 食指移动 · 捏合抓取 · 张开手掌绽放');
+      showTip('手势已开启：食指控制光标，捏合放大相框，张开手掌绽放星光');
+      pump();
     }).catch(function (err) {
       G.loading = false;
-      document.getElementById('camBox').classList.remove('show');
+      G.active = false;
+      try {
+        if (G._stream) {
+          G._stream.getTracks().forEach(function (tr) { tr.stop(); });
+          G._stream = null;
+        }
+      } catch (e) {}
+      box.classList.remove('show');
+      document.getElementById('btnHand').classList.remove('on');
+      var msg = (err && err.name === 'NotAllowedError') ? '摄像头权限被拒绝'
+              : (err && err.name === 'NotFoundError') ? '没有检测到摄像头'
+              : (err && err.message) ? err.message : '摄像头不可用';
+      showTip('手势启动失败：' + msg);
       setCamTip('启动失败');
-      showTip('手势启动失败：' + (err && err.message ? err.message : '摄像头不可用') + '（需 HTTPS 且允许摄像头权限）');
     });
+  }
+
+  function pump() {
+    if (!G.active || !G._hands) return;
+    var video = document.getElementById('cam');
+    if (video && video.readyState >= 2) {
+      G._hands.send({ image: video }).catch(function () {});
+    }
+    requestAnimationFrame(pump);
   }
 
   function stopHand() {
     try {
       if (G._camera && G._camera.stop) G._camera.stop();
       if (G._hands && G._hands.close) G._hands.close();
-      var v = document.getElementById('cam');
-      if (v && v.srcObject) {
-        v.srcObject.getTracks().forEach(function (tr) { tr.stop(); });
-        v.srcObject = null;
+      if (G._stream) {
+        G._stream.getTracks().forEach(function (tr) { tr.stop(); });
+        G._stream = null;
       }
+      var v = document.getElementById('cam');
+      if (v) v.srcObject = null;
     } catch (e) {}
     G.active = false; G.ready = false; G.present = false;
     G.cursorX = -999; G.cursorY = -999;
