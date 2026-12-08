@@ -220,7 +220,7 @@
         sp: 0.12 + Math.random() * 0.26,
         rise: Math.random() * 0.6,
         col: Math.random() < 0.42 ? '#ffcf9e' : (Math.random() < 0.55 ? '#ffc2da' : '#ffe6c4'),
-        a: 0.035 + Math.random() * 0.05
+        a: 0.055 + Math.random() * 0.065
       });
     }
   }
@@ -455,9 +455,9 @@
     // 贴地雾带：把零散雾团连成一片
     var fw = groundR * 2.6;
     var breath = 0.75 + 0.25 * Math.sin(t * 0.35);
-    gctx.globalAlpha = 0.15 * breath;
+    gctx.globalAlpha = 0.22 * breath;
     gctx.drawImage(sprite('#ffd9b4'), cx - fw, baseY - fw * 0.20, fw * 2, fw * 0.40);
-    gctx.globalAlpha = 0.09 * breath;
+    gctx.globalAlpha = 0.13 * breath;
     gctx.drawImage(sprite('#ffd0e2'), cx - fw * 0.9, baseY - fw * 0.14, fw * 1.8, fw * 0.28);
     gctx.globalAlpha = 1;
     for (var i = 0; i < MIST.length; i++) {
