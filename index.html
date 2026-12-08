@@ -742,8 +742,16 @@
 
       var alpha = 0.62 + 0.38 * depth + hov * 0.3;
       if (!wantBack) alpha = Math.min(1, alpha + 0.18);
-      if (wantBack) alpha *= 0.62;
+      if (wantBack) {
+        // 被树体挡住的部分淡出，避免"透视"感
+        var uu = (ringY - topY) / treeH;
+        var rCone = R * uu;
+        var vis = (Math.abs(o.x) - rCone * 0.9) / (rCone * 0.6);
+        vis = vis < 0 ? 0 : (vis > 1 ? 1 : vis);
+        alpha *= 0.85 * vis;
+      }
       if (alpha > 1) alpha = 1;
+      if (alpha < 0.02) continue;
 
       ctx.save();
       ctx.globalAlpha = alpha;
